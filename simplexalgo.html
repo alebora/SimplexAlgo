@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simplex Algorithm ✿</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff0f5;
+    --surface: #fff8fb;
+    --border: #f5c6d8;
+    --accent: #d63384;
+    --accent2: #a855a0;
+    --accent3: #e8739a;
+    --text: #4a1030;
+    --muted: #b07090;
+    --pivot: #c0006a;
+    --petal1: #ffb7cc;
+    --petal2: #ffd6e7;
+    --leaf: #7db87d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    min-height: 100vh;
+    padding: 2rem;
+    position: relative;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 10% 0%, rgba(255,183,204,0.45) 0%, transparent 40%),
+      radial-gradient(ellipse at 90% 5%, rgba(232,115,154,0.25) 0%, transparent 35%),
+      radial-gradient(ellipse at 50% 100%, rgba(214,51,132,0.1) 0%, transparent 50%);
+  }
+
+  /* Floating petals background */
+  body::before {
+    content: '✿ ❀ ✾ ❁ ✿ ❀ ✾ ❁ ✿ ❀ ✾ ❁ ✿ ❀ ✾ ❁ ✿ ❀ ✾ ❁ ✿ ❀ ✾ ❁ ✿ ❀';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    font-size: 1.4rem;
+    color: rgba(214,51,132,0.07);
+    letter-spacing: 1.8rem;
+    line-height: 3.5rem;
+    pointer-events: none;
+    z-index: 0;
+    word-break: break-all;
+    padding: 1rem;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  header .flower-row {
+    font-size: 1.6rem;
+    letter-spacing: 0.5rem;
+    color: var(--accent3);
+    margin-bottom: 0.5rem;
+    animation: sway 4s ease-in-out infinite;
+  }
+
+  @keyframes sway {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #d63384 0%, #a855a0 50%, #e8739a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 24px rgba(214,51,132,0.08), 0 1px 4px rgba(214,51,132,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::after {
+    content: '✿';
+    position: absolute;
+    bottom: -10px; right: -10px;
+    font-size: 5rem;
+    color: rgba(214,51,132,0.05);
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  .panel-title {
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel-title::before { content: '❀'; font-size: 0.9rem; }
+
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  label {
+    display: block;
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+    margin-top: 1rem;
+  }
+
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    background: #fff0f7;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.5rem 0.75rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(214,51,132,0.12);
+  }
+
+  .grid-input {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .grid-row {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .grid-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0.5rem;
+    text-align: center;
+  }
+
+  .row-label {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Lato', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #d63384, #a855a0);
+    color: #fff;
+    width: 100%;
+    justify-content: center;
+    margin-top: 1.5rem;
+    box-shadow: 0 4px 16px rgba(214,51,132,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(214,51,132,0.4);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--border);
+    font-size: 0.75rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 50px;
+  }
+
+  .btn-secondary:hover { background: rgba(214,51,132,0.06); border-color: var(--accent); }
+
+  .step-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .step {
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    animation: bloomIn 0.4s ease;
+    background: var(--surface);
+    box-shadow: 0 2px 12px rgba(214,51,132,0.06);
+  }
+
+  @keyframes bloomIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .step-header {
+    background: linear-gradient(135deg, rgba(255,183,204,0.3), rgba(255,214,231,0.2));
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #d63384, #a855a0);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(214,51,132,0.3);
+  }
+
+  .step-title {
+    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .step-basis {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  .step-body {
+    padding: 1rem;
+    background: #fff8fb;
+  }
+
+  .info-row {
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .info-row span { color: var(--accent); font-weight: 700; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    margin-top: 0.75rem;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  th {
+    color: var(--muted);
+    padding: 0.35rem 0.5rem;
+    text-align: center;
+    border-bottom: 1.5px solid var(--border);
+    font-weight: 700;
+    font-size: 0.7rem;
+    background: rgba(255,183,204,0.15);
+  }
+
+  td {
+    padding: 0.35rem 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid rgba(245,198,216,0.4);
+    transition: background 0.2s;
+  }
+
+  td.pivot { color: var(--pivot); font-weight: 700; background: rgba(214,51,132,0.08); }
+  td.basis-col { color: var(--accent); font-weight: 700; }
+  td.obj-row { color: var(--accent2); }
+  td.rhs { color: var(--text); font-weight: 600; }
+  td.positive { color: #2d7d2d; }
+  td.negative { color: #c0006a; }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 0.25rem 0.65rem;
+    border-radius: 99px;
+  }
+
+  .status.optimal { background: rgba(125,184,125,0.12); color: #2d7d2d; border: 1.5px solid rgba(125,184,125,0.4); }
+  .status.pivot { background: rgba(214,51,132,0.08); color: var(--accent); border: 1.5px solid rgba(214,51,132,0.25); }
+  .status.infeasible { background: rgba(168,85,160,0.1); color: var(--accent2); border: 1.5px solid rgba(168,85,160,0.3); }
+  .status.unbounded { background: rgba(232,115,154,0.1); color: var(--accent3); border: 1.5px solid rgba(232,115,154,0.3); }
+
+  .result-box {
+    background: linear-gradient(135deg, rgba(255,183,204,0.2), rgba(255,214,231,0.3));
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem;
+    margin-top: 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    position: relative;
+  }
+
+  .result-box::before { content: '✿'; position: absolute; top: 0.6rem; right: 0.8rem; font-size: 1.2rem; color: rgba(214,51,132,0.2); }
+
+  .result-box .label { color: var(--muted); font-size: 0.7rem; margin-bottom: 0.25rem; }
+  .result-box .value { color: var(--accent); font-size: 1.2rem; font-weight: 700; font-family: 'Playfair Display', serif; }
+  .result-box .vars { color: var(--text); margin-top: 0.5rem; font-size: 0.75rem; }
+
+  .dim-row {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .dim-row > div { flex: 1; }
+
+  .error { color: #c0006a; font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; margin-top: 0.5rem; }
+
+  .example-btn {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+
+  .ex {
+    font-size: 0.65rem;
+    padding: 0.25rem 0.7rem;
+    background: rgba(255,183,204,0.2);
+    border: 1.5px solid var(--border);
+    border-radius: 50px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .ex:hover { border-color: var(--accent); color: var(--accent); background: rgba(214,51,132,0.07); }
+
+  .section-sep { border: none; border-top: 1.5px solid var(--border); margin: 1rem 0; }
+
+  /* ── Dark mode overrides ── */
+  html.dark {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --accent: #7ee8a2;
+    --accent2: #f9826c;
+    --accent3: #79b8ff;
+    --text: #e6edf3;
+    --muted: #6e7681;
+    --pivot: #f9826c;
+  }
+
+  html.dark body {
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(126,232,162,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(121,184,255,0.04) 0%, transparent 50%);
+  }
+
+  html.dark body::before {
+    color: rgba(126,232,162,0.03);
+  }
+
+  html.dark header h1 {
+    background: linear-gradient(135deg, #7ee8a2 0%, #79b8ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  html.dark .step-num {
+    background: linear-gradient(135deg, #7ee8a2, #79b8ff);
+    color: #0a0a0f;
+    box-shadow: 0 2px 8px rgba(126,232,162,0.3);
+  }
+
+  html.dark .btn-primary {
+    background: linear-gradient(135deg, #7ee8a2, #79b8ff);
+    color: #0a0a0f;
+    box-shadow: 0 4px 16px rgba(126,232,162,0.25);
+  }
+
+  html.dark .btn-primary:hover {
+    box-shadow: 0 6px 20px rgba(126,232,162,0.35);
+  }
+
+  html.dark .panel {
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  html.dark .panel::after {
+    color: rgba(126,232,162,0.04);
+  }
+
+  html.dark .step-header {
+    background: rgba(255,255,255,0.03);
+  }
+
+  html.dark .step-body {
+    background: var(--surface);
+  }
+
+  html.dark th {
+    background: rgba(255,255,255,0.04);
+  }
+
+  html.dark td.pivot { background: rgba(249,130,108,0.1); }
+  html.dark td.positive { color: #7ee8a2; }
+  html.dark td.negative { color: #f9826c; }
+
+  html.dark .result-box {
+    background: rgba(126,232,162,0.05);
+    border-color: rgba(126,232,162,0.2);
+  }
+
+  html.dark .result-box .value { color: #7ee8a2; }
+
+  html.dark input[type="number"],
+  html.dark input[type="text"],
+  html.dark select {
+    background: #0d0d14;
+  }
+
+  html.dark input:focus, html.dark select:focus {
+    box-shadow: 0 0 0 3px rgba(126,232,162,0.12);
+  }
+
+  html.dark .status.optimal { background: rgba(126,232,162,0.1); color: #7ee8a2; border-color: rgba(126,232,162,0.3); }
+  html.dark .status.pivot { background: rgba(249,130,108,0.1); color: #f9826c; border-color: rgba(249,130,108,0.3); }
+  html.dark .status.unbounded { background: rgba(121,184,255,0.1); color: #79b8ff; border-color: rgba(121,184,255,0.3); }
+  html.dark .info-row span { color: #79b8ff; }
+
+  html.dark .flower-row { color: #7ee8a2; }
+
+  /* ── Toggle switch ── */
+  .theme-toggle {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.5rem;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-label {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    transition: color 0.3s;
+    white-space: nowrap;
+  }
+
+  .toggle-track {
+    width: 52px;
+    height: 28px;
+    border-radius: 99px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Pink mode track */
+  html:not(.dark) .toggle-track {
+    background: linear-gradient(135deg, #ffd6e7, #ffb7cc);
+    border-color: #f5c6d8;
+  }
+
+  /* Dark mode track */
+  html.dark .toggle-track {
+    background: linear-gradient(135deg, #1a1a2e, #0a0a1f);
+    border-color: #1e1e2e;
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+
+  html:not(.dark) .toggle-thumb {
+    background: linear-gradient(135deg, #d63384, #a855a0);
+    transform: translateX(0px);
+    box-shadow: 0 2px 8px rgba(214,51,132,0.4);
+  }
+
+  html.dark .toggle-thumb {
+    background: linear-gradient(135deg, #7ee8a2, #79b8ff);
+    transform: translateX(24px);
+    box-shadow: 0 2px 8px rgba(126,232,162,0.4);
+  }
+
+  .toggle-emoji {
+    font-size: 0.7rem;
+  }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    body { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Theme toggle -->
+<div class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+  <span class="toggle-label" id="toggleLabel">i'm just a girl 🌸</span>
+  <div class="toggle-track">
+    <div class="toggle-thumb">
+      <span class="toggle-emoji" id="toggleEmoji">✿</span>
+    </div>
+  </div>
+</div>
+<header>
+  <div class="flower-row">✿ ❀ ✾ ❁ ✿</div>
+  <h1>Simplex Algorithm</h1>
+  <p>canonical form · pivot operations · optimal solution</p>
+</header>
+
+<div class="layout">
+  <!-- Input Panel -->
+  <div class="panel">
+    <div class="panel-title">Problem Setup</div>
+
+    <div>
+      <label>Objective (maximize)</label>
+      <select id="objType">
+        <option value="max">Maximize</option>
+        <option value="min">Minimize</option>
+      </select>
+    </div>
+
+    <div class="dim-row">
+      <div>
+        <label>Variables (n)</label>
+        <input type="number" id="numVars" value="3" min="1" max="8">
+      </div>
+      <div>
+        <label>Constraints (m)</label>
+        <input type="number" id="numCons" value="2" min="1" max="6">
+      </div>
+    </div>
+
+    <button class="btn btn-secondary" onclick="buildInputs()" style="margin-top:0.75rem">↻ Rebuild Inputs</button>
+
+    <hr class="section-sep">
+
+    <label>Objective coefficients <span style="color:var(--muted);font-size:0.65rem">(c₁ c₂ ...)</span></label>
+    <div id="objInput" class="grid-row"></div>
+
+    <label>Constraint matrix A & RHS b <span style="color:var(--muted);font-size:0.65rem">(≤ constraints)</span></label>
+    <div id="conInputs" class="grid-input"></div>
+
+    <div class="example-btn">
+      <span style="font-size:0.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;align-self:center">Examples:</span>
+      <button class="ex" onclick="loadExample(0)">3var/2con</button>
+      <button class="ex" onclick="loadExample(1)">2var/3con</button>
+      <button class="ex" onclick="loadExample(2)">doc example</button>
+    </div>
+
+    <button class="btn btn-primary" onclick="runSimplex()">▶ Run Simplex</button>
+    <div id="error" class="error"></div>
+  </div>
+
+  <!-- Output Panel -->
+  <div class="panel">
+    <div class="panel-title">Algorithm Steps</div>
+    <div id="output" class="step-container">
+      <div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:3rem 0;font-family:'JetBrains Mono',monospace;">
+        ✿ Configure a problem and click Run ✿
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Math helpers ──────────────────────────────────────────────
+const EPS = 1e-9;
+const fr = v => Math.abs(v) < EPS ? 0 : +v.toFixed(6).replace(/\.?0+$/, '');
+const fmtNum = v => { v = fr(v); return v >= 0 ? `+${v}` : `${v}`; };
+
+function fractionStr(v) {
+  v = fr(v);
+  if (v === 0) return '0';
+  // Try to express as simple fraction
+  for (let d = 1; d <= 8; d++) {
+    let n = Math.round(v * d);
+    if (Math.abs(n / d - v) < 1e-7) {
+      if (d === 1) return String(n);
+      return `${n}/${d}`;
+    }
+  }
+  return v.toFixed(3);
+}
+
+// ── UI building ───────────────────────────────────────────────
+function buildInputs() {
+  const n = parseInt(document.getElementById('numVars').value);
+  const m = parseInt(document.getElementById('numCons').value);
+
+  // Objective row
+  const objDiv = document.getElementById('objInput');
+  objDiv.innerHTML = '';
+  for (let j = 0; j < n; j++) {
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.step = 'any'; inp.value = '0';
+    inp.id = `c_${j}`; inp.style.textAlign = 'center';
+    objDiv.appendChild(inp);
+  }
+
+  // Constraints
+  const conDiv = document.getElementById('conInputs');
+  conDiv.innerHTML = '';
+
+  // Header
+  const hdr = document.createElement('div');
+  hdr.className = 'grid-row';
+  hdr.innerHTML = `<span class="row-label"></span>`;
+  for (let j = 0; j < n; j++) {
+    const s = document.createElement('span');
+    s.style.cssText = 'flex:1;text-align:center;font-size:0.65rem;color:var(--muted);font-family:JetBrains Mono,monospace';
+    s.textContent = `x${j+1}`;
+    hdr.appendChild(s);
+  }
+  const bh = document.createElement('span');
+  bh.style.cssText = 'width:50px;text-align:center;font-size:0.65rem;color:var(--accent3);font-family:JetBrains Mono,monospace';
+  bh.textContent = 'b';
+  const ih = document.createElement('span');
+  ih.style.cssText = 'width:58px;text-align:center;font-size:0.65rem;color:var(--accent2);font-family:JetBrains Mono,monospace';
+  ih.textContent = 'sign';
+  hdr.appendChild(ih);
+  hdr.appendChild(bh);
+  conDiv.appendChild(hdr);
+
+  for (let i = 0; i < m; i++) {
+    const row = document.createElement('div');
+    row.className = 'grid-row';
+    const lbl = document.createElement('span');
+    lbl.className = 'row-label';
+    lbl.textContent = `r${i+1}`;
+    row.appendChild(lbl);
+    for (let j = 0; j < n; j++) {
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.step = 'any'; inp.value = '0';
+      inp.id = `a_${i}_${j}`;
+      row.appendChild(inp);
+    }
+    const rhs = document.createElement('input');
+    rhs.type = 'number'; rhs.step = 'any'; rhs.value = '0';
+    rhs.id = `b_${i}`;
+    rhs.style.cssText = 'width:50px;flex:0 0 50px;background:rgba(121,184,255,0.05);border-color:rgba(121,184,255,0.2)';
+
+    // Inequality sign selector — inserted before RHS
+    const ineq = document.createElement('select');
+    ineq.id = `ineq_${i}`;
+    ineq.style.cssText = 'width:58px;flex:0 0 58px;padding:0.4rem 0.25rem;text-align:center;font-size:0.9rem;background:rgba(214,51,132,0.05);border-color:rgba(214,51,132,0.25);color:var(--accent);border-radius:10px;border:1.5px solid rgba(214,51,132,0.25)';
+    ['≤','≥','='].forEach(sym => {
+      const opt = document.createElement('option');
+      opt.value = sym; opt.textContent = sym;
+      ineq.appendChild(opt);
+    });
+    row.appendChild(ineq);
+    row.appendChild(rhs);
+    conDiv.appendChild(row);
+  }
+}
+
+function loadExample(idx) {
+  const examples = [
+    { n: 3, m: 2, c: [2, 3, 1], A: [[1,1,1],[2,1,0]], b: [4, 6] },
+    { n: 2, m: 3, c: [5, 4], A: [[6,4],[1,2],[0,1]], b: [24,6,2] },
+    // From lecture: max 2x1+x2, s.t. x1+2x2-x3≤1, x1-x2+x3≤3
+    { n: 3, m: 2, c: [2, 1, 0], A: [[1,2,-1],[1,-1,1]], b: [1, 3] },
+  ];
+  const ex = examples[idx];
+  document.getElementById('numVars').value = ex.n;
+  document.getElementById('numCons').value = ex.m;
+  buildInputs();
+  ex.c.forEach((v, j) => document.getElementById(`c_${j}`).value = v);
+  ex.A.forEach((row, i) => {
+    row.forEach((v, j) => document.getElementById(`a_${i}_${j}`).value = v);
+    document.getElementById(`b_${i}`).value = ex.b[i];
+  });
+}
+
+// ── Simplex Core ──────────────────────────────────────────────
+function runSimplex() {
+  document.getElementById('error').textContent = '';
+  const n = parseInt(document.getElementById('numVars').value);
+  const m = parseInt(document.getElementById('numCons').value);
+  const isMin = document.getElementById('objType').value === 'min';
+
+  // Read inputs
+  let c = [], A = [], b = [], ineqTypes = [];
+  for (let j = 0; j < n; j++) c.push(parseFloat(document.getElementById(`c_${j}`).value) || 0);
+  for (let i = 0; i < m; i++) {
+    A.push([]);
+    for (let j = 0; j < n; j++) A[i].push(parseFloat(document.getElementById(`a_${i}_${j}`).value) || 0);
+    b.push(parseFloat(document.getElementById(`b_${i}`).value) || 0);
+    ineqTypes.push(document.getElementById(`ineq_${i}`).value);
+  }
+
+  if (isMin) c = c.map(v => -v);
+
+  // For ≥ rows: multiply by -1 to convert to ≤ form, then we add surplus + artificial
+  // For = rows: add artificial variable only
+  // For ≤ rows: add slack variable (standard)
+  // Big-M method: artificials get large penalty in objective
+
+  const BIG_M = 1e6;
+
+  // First pass: handle negative RHS (flip sign of entire row including ineq)
+  for (let i = 0; i < m; i++) {
+    if (b[i] < -EPS) {
+      A[i] = A[i].map(v => -v);
+      b[i] = -b[i];
+      // Flip inequality
+      if (ineqTypes[i] === '≤') ineqTypes[i] = '≥';
+      else if (ineqTypes[i] === '≥') ineqTypes[i] = '≤';
+    }
+  }
+
+  // Count variables: original n + slacks (one per ≤/≥) + artificials (one per ≥ and =)
+  let slackCount = 0, artificialCount = 0;
+  const rowSlack = [], rowArtificial = [];
+  for (let i = 0; i < m; i++) {
+    if (ineqTypes[i] === '≤') {
+      rowSlack.push(slackCount++);
+      rowArtificial.push(-1);
+    } else if (ineqTypes[i] === '≥') {
+      rowSlack.push(slackCount++); // surplus variable (coefficient -1)
+      rowArtificial.push(artificialCount++);
+    } else { // =
+      rowSlack.push(-1);
+      rowArtificial.push(artificialCount++);
+    }
+  }
+
+  const totalVars = n + slackCount + artificialCount;
+  const artOffset = n + slackCount;
+
+  // Build tableau
+  let tab = [];
+  for (let i = 0; i < m; i++) {
+    let row = new Array(totalVars + 1).fill(0);
+    // Original variables
+    for (let j = 0; j < n; j++) row[j] = A[i][j];
+    // Slack/surplus
+    if (rowSlack[i] >= 0) {
+      row[n + rowSlack[i]] = ineqTypes[i] === '≥' ? -1 : 1;
+    }
+    // Artificial
+    if (rowArtificial[i] >= 0) {
+      row[artOffset + rowArtificial[i]] = 1;
+    }
+    row[totalVars] = b[i];
+    tab.push(row);
+  }
+
+  // Objective: artificials get -BIG_M penalty (we maximize)
+  let obj = new Array(totalVars + 1).fill(0);
+  for (let j = 0; j < n; j++) obj[j] = -c[j];
+  for (let a = 0; a < artificialCount; a++) obj[artOffset + a] = BIG_M;
+
+  // Basis: artificials for ≥ and = rows, slacks for ≤ rows
+  let basis = new Array(m).fill(0);
+  for (let i = 0; i < m; i++) {
+    if (rowArtificial[i] >= 0) {
+      basis[i] = artOffset + rowArtificial[i];
+      // Eliminate artificial from objective (since it's in basis)
+      const factor = obj[basis[i]];
+      for (let j = 0; j <= totalVars; j++) obj[j] -= factor * tab[i][j];
+    } else {
+      basis[i] = n + rowSlack[i];
+    }
+  }
+
+  const steps = [];
+
+  // ── Snapshot helper ──
+  function snapshot(label, pivotRow = -1, pivotCol = -1) {
+    steps.push({
+      label,
+      tab: tab.map(r => [...r]),
+      obj: [...obj],
+      basis: [...basis],
+      pivotRow, pivotCol,
+      n, m, totalVars, slackCount, artificialCount, artOffset
+    });
+  }
+
+  snapshot('Initial Tableau (Standard Form)');
+
+  // ── Simplex iterations ──
+  const MAX_ITER = 50;
+  let iter = 0;
+  let result = null;
+
+  while (iter++ < MAX_ITER) {
+    // Find entering variable: most negative obj coefficient
+    let enterCol = -1, minVal = -EPS;
+    for (let j = 0; j < totalVars; j++) {
+      if (obj[j] < minVal) { minVal = obj[j]; enterCol = j; }
+    }
+
+    if (enterCol === -1) { result = 'optimal'; break; }
+
+    // Find leaving variable: minimum ratio test
+    let leaveRow = -1, minRatio = Infinity;
+    for (let i = 0; i < m; i++) {
+      if (tab[i][enterCol] > EPS) {
+        const ratio = tab[i][totalVars] / tab[i][enterCol];
+        if (ratio < minRatio - EPS) { minRatio = ratio; leaveRow = i; }
+      }
+    }
+
+    if (leaveRow === -1) { result = 'unbounded'; snapshot('Unbounded — No valid pivot'); break; }
+
+    snapshot(`Pivot: ${varName(enterCol,n,artOffset)} enters, ${varName(basis[leaveRow],n,artOffset)} leaves`, leaveRow, enterCol);
+
+    // Pivot
+    pivot(tab, obj, basis, leaveRow, enterCol, totalVars);
+  }
+
+  if (!result) result = 'optimal';
+  if (iter > MAX_ITER) result = 'max_iter';
+
+  snapshot(result === 'optimal' ? 'Optimal Solution' : result);
+
+  renderSteps(steps, result, isMin, n, m, totalVars);
+}
+
+function pivot(tab, obj, basis, pr, pc, totalVars) {
+  const m = tab.length;
+  const pivotVal = tab[pr][pc];
+  // Normalize pivot row
+  tab[pr] = tab[pr].map(v => v / pivotVal);
+  // Eliminate from other rows
+  for (let i = 0; i < m; i++) {
+    if (i === pr) continue;
+    const factor = tab[i][pc];
+    tab[i] = tab[i].map((v, j) => v - factor * tab[pr][j]);
+  }
+  // Eliminate from objective
+  const factor = obj[pc];
+  obj.forEach((_, j) => { obj[j] -= factor * tab[pr][j]; });
+  // Update basis
+  basis[pr] = pc;
+}
+
+// ── Rendering ─────────────────────────────────────────────────
+function varName(idx, n, artOffset) {
+  if (artOffset === undefined) artOffset = Infinity;
+  if (idx < n) return `x${idx+1}`;
+  if (idx < artOffset) return `s${idx-n+1}`;
+  return `a${idx-artOffset+1}`;
+}
+
+function renderSteps(steps, result, isMin, n, m, totalVars) {
+  const out = document.getElementById('output');
+  out.innerHTML = '';
+
+  steps.forEach((s, idx) => {
+    const isLast = idx === steps.length - 1;
+    const ao = s.artOffset || (n + m);
+    const div = document.createElement('div');
+    div.className = 'step';
+
+    // Header
+    const hdr = document.createElement('div');
+    hdr.className = 'step-header';
+
+    const num = document.createElement('div');
+    num.className = 'step-num';
+    num.textContent = idx + 1;
+
+    const title = document.createElement('div');
+    title.className = 'step-title';
+    title.textContent = s.label;
+
+    const basisEl = document.createElement('div');
+    basisEl.className = 'step-basis';
+    basisEl.textContent = `B={${s.basis.map(i => varName(i, n, ao)).join(',')}}`;
+
+    hdr.appendChild(num);
+    hdr.appendChild(title);
+    hdr.appendChild(basisEl);
+
+    // Status badge
+    let statusEl = null;
+    if (isLast) {
+      statusEl = document.createElement('div');
+      const cls = result === 'optimal' ? 'optimal' : result === 'unbounded' ? 'unbounded' : 'infeasible';
+      statusEl.className = `status ${cls}`;
+      statusEl.textContent = result === 'optimal' ? '● Optimal' : result === 'unbounded' ? '∞ Unbounded' : '✗ Infeasible';
+      hdr.appendChild(statusEl);
+    } else if (s.pivotCol >= 0) {
+      statusEl = document.createElement('div');
+      statusEl.className = 'status pivot';
+      statusEl.textContent = `↕ pivot`;
+      hdr.appendChild(statusEl);
+    }
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'step-body';
+
+    // Objective value
+    const objVal = -s.obj[s.totalVars];
+    const infoR = document.createElement('div');
+    infoR.className = 'info-row';
+    infoR.innerHTML = `z = <span>${fractionStr(isMin ? -objVal : objVal)}</span>   &nbsp; BFS: [${s.basis.map((b, i) => `${varName(b,n,ao)}=${fractionStr(s.tab[i][s.totalVars])}`).join(', ')}]`;
+    body.appendChild(infoR);
+
+    // Objective row string
+    const objStr = s.obj.slice(0, s.totalVars).map((v, j) => {
+      const fv = fr(v);
+      if (Math.abs(fv) < EPS) return null;
+      return `${fmtNum(-fv)}${varName(j, n, ao)}`;
+    }).filter(Boolean).join(' ');
+
+    const objDisp = document.createElement('div');
+    objDisp.className = 'info-row';
+    objDisp.innerHTML = `<span>${isMin ? 'min' : 'max'} z</span> = ${fractionStr(isMin ? -objVal : objVal)}${objStr ? ' + ' + objStr.replace(/^\+/,'') : ''}`;
+    body.appendChild(objDisp);
+
+    // Tableau
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const hrow = document.createElement('tr');
+    hrow.innerHTML = '<th>basis</th>';
+    for (let j = 0; j <= s.totalVars; j++) {
+      const th = document.createElement('th');
+      th.textContent = j < s.totalVars ? varName(j, n, ao) : 'b';
+      if (j === s.pivotCol) th.style.color = 'var(--pivot)';
+      else if (j >= ao && j < s.totalVars) th.style.color = 'var(--accent2)'; // artificials
+      else if (j < n) th.style.color = 'var(--accent3)';
+      hrow.appendChild(th);
+    }
+    thead.appendChild(hrow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    s.tab.forEach((row, i) => {
+      const tr = document.createElement('tr');
+      const basisTd = document.createElement('td');
+      basisTd.textContent = varName(s.basis[i], n, ao);
+      basisTd.className = 'basis-col';
+      tr.appendChild(basisTd);
+
+      row.forEach((v, j) => {
+        const td = document.createElement('td');
+        const fv = fr(v);
+        td.textContent = fractionStr(v);
+
+        if (i === s.pivotRow && j === s.pivotCol) {
+          td.className = 'pivot';
+        } else if (j === s.totalVars) {
+          td.className = 'rhs';
+        } else if (fv > EPS) {
+          td.className = 'positive';
+        } else if (fv < -EPS) {
+          td.className = 'negative';
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    body.appendChild(table);
+
+    // Final result box
+    if (isLast && result === 'optimal') {
+      const box = document.createElement('div');
+      box.className = 'result-box';
+      const finalZ = -s.obj[s.totalVars];
+      // Only show original variables (not slacks/artificials) in solution
+      const origVals = Array.from({length: n}, (_, j) => {
+        const bi = s.basis.indexOf(j);
+        return bi >= 0 ? fractionStr(s.tab[bi][s.totalVars]) : '0';
+      });
+      box.innerHTML = `
+        <div class="label">Optimal Value</div>
+        <div class="value">${fractionStr(isMin ? -finalZ : finalZ)}</div>
+        <div class="vars">
+          ${origVals.map((v,j) => `x${j+1} = ${v}`).join('  ·  ')}
+        </div>`;
+      body.appendChild(box);
+    }
+
+    div.appendChild(hdr);
+    div.appendChild(body);
+    out.appendChild(div);
+  });
+}
+
+// ── Theme Toggle ─────────────────────────────────────────────
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  document.getElementById('toggleLabel').textContent = isDark ? 'im just a girl 🌸' : "dark mode🪻";
+  document.getElementById('toggleEmoji').textContent = isDark ? '◆' : '✿';
+}
+
+// ── Init ─────────────────────────────────────────────────────
+buildInputs();
+loadExample(0);
+</script>
+</body>
+</html>
